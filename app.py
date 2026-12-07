@@ -6,35 +6,114 @@ import requests
 from datetime import date, timedelta
 
 st.set_page_config(
-    page_title="WeatherX",
+    page_title="WeatherX | Weather Intelligence",
     page_icon="🌦️",
     layout="wide"
 )
 
+# ---------------- DESIGN ----------------
+
 st.markdown("""
 <style>
 .stApp {
-    background: linear-gradient(135deg, #080812, #171333, #101b35);
-    color: white;
+    background: linear-gradient(135deg, #07111f, #101c35, #10152b);
+    color: #f1f5f9;
 }
-h1, h2, h3, p, label {
+
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+h1, h2, h3, p, label, span {
+    color: #f1f5f9;
+}
+
+h1 {
+    font-size: 42px !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    color: #67e8f9 !important;
+}
+
+[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #172b49, #17213b);
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid #25617c;
+    box-shadow: 0 5px 18px #0005;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #a5c9df !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #67e8f9 !important;
+    font-weight: 800;
+}
+
+.stButton > button,
+.stDownloadButton > button {
+    background: linear-gradient(90deg, #0891b2, #2563eb) !important;
+    color: white !important;
+    border: 1px solid #67e8f9 !important;
+    border-radius: 10px !important;
+    min-height: 45px;
+    font-weight: 700 !important;
+    transition: 0.2s;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: linear-gradient(90deg, #0e7490, #1d4ed8) !important;
+    border: 1px solid white !important;
+    transform: translateY(-2px);
+}
+
+.stButton > button p,
+.stDownloadButton > button p {
     color: white !important;
 }
-div[data-testid="stMetric"] {
-    background: #252344;
-    padding: 18px;
-    border-radius: 15px;
-    border: 1px solid #514a83;
+
+[data-testid="stSidebar"] {
+    background: #0b1629;
+    border-right: 1px solid #1e4964;
 }
-div[data-testid="stMetricValue"] {
-    color: #8ee8ff;
+
+[data-testid="stTextInput"] input,
+[data-testid="stDateInput"] input {
+    background: #172b49;
+    color: white !important;
+    border: 1px solid #25617c;
+    border-radius: 9px;
 }
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #25617c;
+    border-radius: 12px;
+}
+
+hr {
+    border-color: #24445f;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
+# ---------------- HEADER ----------------
+
 st.title("🌦️ WeatherX")
-st.subheader("Professional Weather Forecasting & Analytics")
-st.caption("Live weather • Forecast • Historical analytics")
+st.markdown("### PROFESSIONAL WEATHER INTELLIGENCE")
+st.caption("LIVE WEATHER  •  FORECASTING  •  HISTORICAL ANALYTICS")
+
+# ---------------- API FUNCTIONS ----------------
 
 @st.cache_data(ttl=600)
 def get_city(city):
@@ -46,17 +125,14 @@ def get_city(city):
     )
     response.raise_for_status()
     data = response.json()
-
     if "results" not in data:
         return None
-
     return data["results"][0]
 
 
 @st.cache_data(ttl=600)
 def get_weather(lat, lon):
     url = "https://api.open-meteo.com/v1/forecast"
-
     params = {
         "latitude": lat,
         "longitude": lon,
@@ -66,7 +142,6 @@ def get_weather(lat, lon):
         "forecast_days": 7,
         "timezone": "auto"
     }
-
     response = requests.get(url, params=params, timeout=20)
     response.raise_for_status()
     return response.json()
@@ -75,7 +150,6 @@ def get_weather(lat, lon):
 @st.cache_data(ttl=3600)
 def get_history(lat, lon, start, end):
     url = "https://archive-api.open-meteo.com/v1/archive"
-
     params = {
         "latitude": lat,
         "longitude": lon,
@@ -84,25 +158,38 @@ def get_history(lat, lon, start, end):
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
         "timezone": "auto"
     }
-
     response = requests.get(url, params=params, timeout=25)
     response.raise_for_status()
     return response.json()
 
 
+# ---------------- SIDEBAR ----------------
+
 with st.sidebar:
-    st.title("⚙️ WeatherX Settings")
-    city_name = st.text_input("Search City", "Faisalabad")
-    search = st.button("🔍 Get Weather", use_container_width=True)
+    st.title("🌦️ WeatherX")
+    st.caption("WEATHER CONTROL CENTER")
+    st.divider()
+
+    city_name = st.text_input("📍 Search City", "Faisalabad")
+    search = st.button("🔍 GET WEATHER", use_container_width=True)
 
     st.divider()
-    st.info("Weather data powered by Open-Meteo")
+    st.markdown("**🌐 Data Provider**")
+    st.info("Weather information powered by Open-Meteo.")
+    st.caption("WeatherX Dashboard | Version 2.0")
+
 
 if "city" not in st.session_state:
     st.session_state.city = "Faisalabad"
 
 if search:
-    st.session_state.city = city_name
+    if city_name.strip():
+        st.session_state.city = city_name.strip()
+    else:
+        st.warning("Please enter a city name.")
+
+
+# ---------------- WEATHER DASHBOARD ----------------
 
 try:
     city = get_city(st.session_state.city)
@@ -119,23 +206,29 @@ try:
     daily = weather["daily"]
     hourly = weather["hourly"]
 
-    st.caption(
-        f"📍 {city['name']}, {city.get('country', '')}"
+    st.markdown(
+        f"### 📍 {city['name']}, {city.get('country', '')}"
     )
+    st.caption(f"Last weather observation: {current['time']}")
 
     st.divider()
+
+    # CURRENT WEATHER
+
     st.header("🌤️ Current Weather")
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Temperature", f"{current['temperature_2m']} °C")
-    c2.metric("Feels Like", f"{current['apparent_temperature']} °C")
-    c3.metric("Humidity", f"{current['relative_humidity_2m']} %")
-    c4.metric("Wind Speed", f"{current['wind_speed_10m']} km/h")
+    c1.metric("🌡️ Temperature", f"{current['temperature_2m']} °C")
+    c2.metric("🤔 Feels Like", f"{current['apparent_temperature']} °C")
+    c3.metric("💧 Humidity", f"{current['relative_humidity_2m']} %")
+    c4.metric("💨 Wind Speed", f"{current['wind_speed_10m']} km/h")
 
     st.divider()
-    st.header("📊 Hourly Forecast")
 
+    # HOURLY FORECAST
+
+    st.header("📊 Hourly Forecast")
     hourly_df = pd.DataFrame({
         "Time": hourly["time"][:24],
         "Temperature": hourly["temperature_2m"][:24],
@@ -149,7 +242,7 @@ try:
         title="Next 24 Hours Temperature",
         markers=True
     )
-    fig.update_layout(template="plotly_dark")
+    fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, use_container_width=True)
 
     fig2 = px.bar(
@@ -158,10 +251,13 @@ try:
         y="Rain Probability",
         title="Rain Probability"
     )
-    fig2.update_layout(template="plotly_dark")
+    fig2.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig2, use_container_width=True)
 
     st.divider()
+
+    # 7 DAY FORECAST
+
     st.header("📅 7-Day Forecast")
 
     forecast_df = pd.DataFrame({
@@ -174,15 +270,18 @@ try:
     st.dataframe(forecast_df, use_container_width=True)
 
     st.download_button(
-        "⬇️ Download 7-Day Weather Report",
+        "⬇️ DOWNLOAD 7-DAY WEATHER REPORT",
         forecast_df.to_csv(index=False),
         file_name="WeatherX_Report.csv",
-        mime="text/csv"
+        mime="text/csv",
+        use_container_width=True
     )
 
     st.divider()
-    st.header("⚠️ Smart Weather Alerts")
 
+    # WEATHER ALERTS
+
+    st.header("⚠️ Smart Weather Alerts")
     alerts = []
 
     if max(daily["precipitation_probability_max"]) >= 60:
@@ -207,6 +306,9 @@ try:
         st.success("No alerts triggered by WeatherX thresholds.")
 
     st.divider()
+
+    # TEMPERATURE ANALYTICS
+
     st.header("📈 Temperature Analytics")
 
     weekly_fig = px.bar(
@@ -216,11 +318,15 @@ try:
         barmode="group",
         title="Weekly Temperature Comparison"
     )
-    weekly_fig.update_layout(template="plotly_dark")
+    weekly_fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(weekly_fig, use_container_width=True)
 
     st.divider()
+
+    # HISTORICAL ANALYTICS
+
     st.header("🕰️ Historical Weather Analytics")
+    st.caption("Explore previous weather patterns and rainfall data.")
 
     col1, col2 = st.columns(2)
 
@@ -236,14 +342,12 @@ try:
         max_value=date.today() - timedelta(days=1)
     )
 
-    if st.button("📊 Analyze Historical Weather"):
+    if st.button("📊 ANALYZE HISTORICAL WEATHER", use_container_width=True):
         if start_date > end_date:
             st.error("Start date must be before end date.")
         else:
             with st.spinner("Loading historical weather data..."):
-                history = get_history(
-                    lat, lon, start_date, end_date
-                )
+                history = get_history(lat, lon, start_date, end_date)
 
             hist = history["daily"]
 
@@ -258,20 +362,9 @@ try:
 
             a, b, c = st.columns(3)
 
-            a.metric(
-                "Average Maximum",
-                f"{history_df['Maximum Temperature'].mean():.1f} °C"
-            )
-
-            b.metric(
-                "Average Minimum",
-                f"{history_df['Minimum Temperature'].mean():.1f} °C"
-            )
-
-            c.metric(
-                "Total Rainfall",
-                f"{history_df['Rainfall'].sum():.1f} mm"
-            )
+            a.metric("Average Maximum", f"{history_df['Maximum Temperature'].mean():.1f} °C")
+            b.metric("Average Minimum", f"{history_df['Minimum Temperature'].mean():.1f} °C")
+            c.metric("Total Rainfall", f"{history_df['Rainfall'].sum():.1f} mm")
 
             history_fig = px.line(
                 history_df,
@@ -280,8 +373,7 @@ try:
                 markers=True,
                 title="Historical Temperature Trends"
             )
-
-            history_fig.update_layout(template="plotly_dark")
+            history_fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(history_fig, use_container_width=True)
 
             rain_fig = px.bar(
@@ -290,17 +382,17 @@ try:
                 y="Rainfall",
                 title="Historical Daily Rainfall"
             )
-
-            rain_fig.update_layout(template="plotly_dark")
+            rain_fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(rain_fig, use_container_width=True)
 
             st.dataframe(history_df, use_container_width=True)
 
             st.download_button(
-                "⬇️ Download Historical Report",
+                "⬇️ DOWNLOAD HISTORICAL REPORT",
                 history_df.to_csv(index=False),
                 file_name="WeatherX_History.csv",
-                mime="text/csv"
+                mime="text/csv",
+                use_container_width=True
             )
 
 except requests.exceptions.RequestException:
@@ -310,4 +402,4 @@ except Exception as e:
     st.error(f"Something went wrong: {e}")
 
 st.divider()
-st.caption("WeatherX | Professional Weather Forecasting Dashboard")
+st.caption("🌦️ WeatherX | Professional Weather Forecasting Dashboard")
