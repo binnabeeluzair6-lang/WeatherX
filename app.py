@@ -103,7 +103,6 @@ hr {
     padding-top: 2rem;
     padding-bottom: 3rem;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -229,29 +228,116 @@ try:
     # HOURLY FORECAST
 
     st.header("📊 Hourly Forecast")
+
     hourly_df = pd.DataFrame({
         "Time": hourly["time"][:24],
         "Temperature": hourly["temperature_2m"][:24],
         "Rain Probability": hourly["precipitation_probability"][:24]
     })
 
+    # Temperature Graph
+
     fig = px.line(
         hourly_df,
         x="Time",
         y="Temperature",
         title="Next 24 Hours Temperature",
-        markers=True
+        markers=True,
+        text="Temperature"
     )
-    fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+
+    fig.update_traces(
+        line=dict(color="#22d3ee", width=4),
+        marker=dict(size=9, color="#ffffff", line=dict(width=2, color="#0891b2")),
+        texttemplate="%{text}°",
+        textposition="top center",
+        textfont=dict(color="white", size=11),
+        hovertemplate="<b>Time:</b> %{x}<br><b>Temperature:</b> %{y} °C<extra></extra>"
+    )
+
+    fig.update_layout(
+        template="plotly_dark",
+        height=500,
+        paper_bgcolor="#101c35",
+        plot_bgcolor="#101c35",
+        font=dict(color="white", size=13),
+        margin=dict(l=60, r=30, t=80, b=80),
+        xaxis=dict(
+            title="Time",
+            showgrid=True,
+            gridcolor="#526078",
+            showline=True,
+            linecolor="white",
+            tickfont=dict(color="white", size=11),
+            tickangle=-45,
+            dtick=3 * 60 * 60 * 1000,
+            tickformat="%H:%M"
+        ),
+        yaxis=dict(
+            title="Temperature (°C)",
+            showgrid=True,
+            gridcolor="#526078",
+            showline=True,
+            linecolor="white",
+            tickfont=dict(color="white", size=12),
+            ticksuffix=" °C",
+            zeroline=False
+        ),
+        showlegend=False
+    )
+
     st.plotly_chart(fig, use_container_width=True)
+
+    # Rain Probability Graph
 
     fig2 = px.bar(
         hourly_df,
         x="Time",
         y="Rain Probability",
-        title="Rain Probability"
+        title="Next 24 Hours Rain Probability",
+        text="Rain Probability"
     )
-    fig2.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+
+    fig2.update_traces(
+        marker_color="#38bdf8",
+        texttemplate="%{text}%",
+        textposition="outside",
+        textfont=dict(color="white", size=11),
+        hovertemplate="<b>Time:</b> %{x}<br><b>Rain Probability:</b> %{y}%<extra></extra>"
+    )
+
+    fig2.update_layout(
+        template="plotly_dark",
+        height=450,
+        paper_bgcolor="#101c35",
+        plot_bgcolor="#101c35",
+        font=dict(color="white", size=13),
+        margin=dict(l=60, r=30, t=80, b=80),
+        xaxis=dict(
+            title="Time",
+            showgrid=True,
+            gridcolor="#526078",
+            showline=True,
+            linecolor="white",
+            tickfont=dict(color="white", size=11),
+            tickangle=-45,
+            dtick=3 * 60 * 60 * 1000,
+            tickformat="%H:%M"
+        ),
+        yaxis=dict(
+            title="Rain Probability (%)",
+            showgrid=True,
+            gridcolor="#526078",
+            showline=True,
+            linecolor="white",
+            tickfont=dict(color="white", size=12),
+            ticksuffix="%",
+            range=[0, 110],
+            dtick=10
+        ),
+        showlegend=False
+    )
+
     st.plotly_chart(fig2, use_container_width=True)
 
     st.divider()
@@ -382,6 +468,7 @@ try:
                 y="Rainfall",
                 title="Historical Daily Rainfall"
             )
+
             rain_fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(rain_fig, use_container_width=True)
 
